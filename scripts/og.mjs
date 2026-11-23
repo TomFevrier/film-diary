@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates the social preview image (1200x630 PNG) from the data, at build time:
-//   static/og/og-<hash>.png   (the hash changes with the content, so social networks fetch the new one)
+//   static/og/og-<lang>.png   (always the same name; the page links it with ?v=<hash>, so social networks fetch a changed image)
 //   src/lib/data/og.json      (file name, alt text and description, read by +page.svelte for the <meta> tags)
 //
 // Shows the year's best-rated first watches (posters from TMDb) and a few stats. It never fails the build: if anything
@@ -358,15 +358,29 @@ async function main() {
       fonts
     });
     const png = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng();
-    const name = `og-${lang}-${crypto.createHash('sha1').update(png).digest('hex').slice(0, 10)}.png`;
+    const hash = crypto.createHash('sha1').update(png).digest('hex').slice(0, 10);
+    const name = `og-${lang}.png`;
     fs.writeFileSync(path.join(OUT_DIR, name), png);
-    out[lang] = { file: `og/${name}`, description, alt: `${TEXT[lang].alt}, ${summary}` };
+    archive(lang, hash);
+    out[lang] = { file: `og/${name}?v=${hash}`, description, alt: `${TEXT[lang].alt}, ${summary}` };
     log(`${lang}: ${description}`);
     log(
       `${lang}: wrote static/og/${name} (${(png.length / 1024).toFixed(0)} KB, ${images.filter(Boolean).length}/${images.length} posters)`
     );
   }
   fs.writeFileSync(OUT_JSON, JSON.stringify(out));
+}
+
+// The image is always served at the same address (og-<lang>.png), so a link preview that was cached never breaks;
+// ?v=<hash> in the URL still makes social networks fetch a new image when it changes. Every version is kept in .cache
+// (not deployed), under its hash.
+const ARCHIVE = path.join(root, '.cache/og-archive');
+function archive(lang, hash) {
+  fs.mkdirSync(ARCHIVE, { recursive: true });
+  fs.copyFileSync(
+    path.join(OUT_DIR, `og-${lang}.png`),
+    path.join(ARCHIVE, `og-${lang}-${hash}.png`)
+  );
 }
 
 try {
