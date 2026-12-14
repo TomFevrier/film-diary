@@ -13,7 +13,11 @@
     const fs = [...unique(app.films())];
     if (sort === 'rating')
       return fs.sort(
-        (a, b) => descending(a.rating ?? -1, b.rating ?? -1) || b.date.localeCompare(a.date)
+        (a, b) =>
+          descending(a.rating ?? -1, b.rating ?? -1) ||
+          // same rating: new discoveries before rewatches
+          ascending(!!a.rewatch, !!b.rewatch) ||
+          b.date.localeCompare(a.date)
       );
     if (sort === 'year')
       return fs.sort(
