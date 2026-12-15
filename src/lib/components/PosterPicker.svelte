@@ -77,20 +77,15 @@
     color: var(--text);
     border-color: #ffffff80;
   }
-  /* fixed, not absolute: the poster column is itself positioned, so it would only cover the poster */
+  /* covers the whole dialog: its first positioned ancestor (the poster column isn't one) */
   .panel {
-    position: fixed;
+    position: absolute;
     inset: 0;
-    margin: auto;
-    width: min(600px, 94vw);
-    height: min(560px, 90vh);
-    z-index: 100;
+    z-index: 5;
     overflow: auto;
     padding: 16px;
-    border-radius: 16px;
+    border-radius: 18px;
     background: var(--card);
-    border: 1px solid #3b4a8f;
-    box-shadow: 0 20px 60px #000c;
   }
   .bar {
     display: flex;
