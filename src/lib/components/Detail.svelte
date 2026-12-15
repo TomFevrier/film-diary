@@ -3,6 +3,7 @@
   import { cubicOut } from 'svelte/easing';
   import { app } from '$lib/state.svelte.js';
   import Poster from './Poster.svelte';
+  import PosterPicker from './PosterPicker.svelte';
   import Stars from './Stars.svelte';
   import StarMark from './StarMark.svelte';
   import Logo from './Logo.svelte';
@@ -44,6 +45,7 @@
 
       <div class="poster-col">
         <Poster film={x} size="w342" />
+        {#if import.meta.env.DEV && x.tmdbId}<PosterPicker film={x} />{/if}
         {#if x.rewatch}
           <span class="rewatch"
             ><Repeat2 size={13} strokeWidth={2.25} />{app.t('detail.rewatch')}</span

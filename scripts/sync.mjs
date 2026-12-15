@@ -664,6 +664,50 @@ async function latinisePeople(films, people) {
   if (unresolved.size) log('names left as written:', [...unresolved].slice(0, 30).join(', '));
 }
 
+/**
+ * Posters chosen by hand in dev mode (data/posters.json): TMDb id -> { en?, fr? }. They win over the automatic pick,
+ * history included (the frozen JSON files keep the automatic one, so they never need re-syncing).
+ */
+const POSTERS_FILE = process.env.POSTERS_FILE ?? path.join(root, 'data/posters.json');
+const chosen = readJson(POSTERS_FILE) ?? {};
+function applyPosterPicks(films) {
+  for (const f of films) {
+    const pick = f.tmdbId && chosen[f.tmdbId];
+    if (pick) f.posters = { ...f.posters, ...pick };
+  }
+}
+
+/**
+ * Every poster TMDb has for each film, for the picker of the dev server (never shipped to visitors):
+ * TMDb id -> { default: { en, fr }, list: [{ path, lang }] }, best rated first. Needs the enrichment cache.
+ */
+function writePosterChoices(films) {
+  const out = {};
+  for (const f of films) {
+    const m = f.tmdbId && cache.movies[f.tmdbId];
+    if (!m || m.missing || out[f.tmdbId]) continue;
+    const list = [...(m.posters ?? [])]
+      .sort(
+        (a, b) =>
+          (b.vote_average ?? 0) - (a.vote_average ?? 0) || (b.vote_count ?? 0) - (a.vote_count ?? 0)
+      )
+      .map((p) => ({ path: p.file_path, lang: p.iso_639_1 }));
+    const auto = (lang) =>
+      pickPoster(
+        { posters: m.posters },
+        m.originalLanguage,
+        lang,
+        m.posterPath,
+        config.posters?.policy
+      );
+    const first = { en: auto('en'), fr: auto('fr') };
+    for (const p of [first.en, first.fr])
+      if (p && !list.some((x) => x.path === p)) list.unshift({ path: p, lang: null });
+    out[f.tmdbId] = { default: first, list };
+  }
+  fs.writeFileSync(path.join(path.dirname(OUT), 'poster-choices.json'), JSON.stringify(out));
+}
+
 // the current year: re-read from the sheet on every run
 const currentFilms = await processRows(parseCsv(await readCsv()), 'current');
 const currentYears = new Set(currentFilms.map((f) => f.watchYear));
@@ -674,6 +718,8 @@ const films = [
 ].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 const allPeople = Object.assign({}, ...history.map((d) => d.people ?? {}), peopleFor(currentFilms));
 await latinisePeople(films, allPeople);
+applyPosterPicks(films);
+writePosterChoices(films);
 
 // report so misclassifications are easy to spot in the CI log
 const byType = {};
