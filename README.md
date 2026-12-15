@@ -18,7 +18,7 @@ The sheet is read **at build time**, so your TMDb key never reaches the browser.
 3. **Push this folder to a GitHub repo** (the sheet's data and `.env` are git-ignored).
 4. **Netlify → Add new site → Import from GitHub** and pick the repo. `netlify.toml` already holds the build settings (`npm run build`, publish `build`, Node 22, persistent cache).
 5. **Site configuration → Environment variables:** add `SHEET_CSV_URL` and `TMDB_API_KEY`.
-6. **Rebuild menu in the sheet:** _Build & deploy → Build hooks → Add build hook_, copy the URL. In the Google Sheet, _Extensions → Apps Script_, paste `apps-script/rebuild-menu.gs`, save, and reload the sheet. Then use _Site → Set build hook URL…_ once (the URL is stored in the script's private properties, not in the code), and _Site → Rebuild site_ after each edit; the site updates a minute or two later. The first use asks you to authorise the script.
+6. **Rebuild from the sheet:** _Build & deploy → Build hooks → Add build hook_, copy the URL. The Google Sheet has a small Apps Script (_Extensions → Apps Script_, not kept in this repo) that adds a **Site → Rebuild site** menu, which POSTs to that hook; the hook URL is stored in the script's private properties. Use it after each edit: the site updates a minute or two later. Pushes to GitHub rebuild the site on their own.
 7. **Serve it at `tomfevrier.io/film-diary/`.** Keep this as its own Netlify site (its `*.netlify.app` address is only used behind the scenes) and add to the **`netlify.toml` of your main site**:
 
    ```toml
