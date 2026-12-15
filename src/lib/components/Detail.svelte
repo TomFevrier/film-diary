@@ -44,35 +44,38 @@
       <button class="x" onclick={close} aria-label={app.t('detail.close')}><X size={22} /></button>
 
       <div class="poster-col">
-        <Poster film={x} size="w342" />
+        <!-- the badge and the links sit on the poster itself, not on the column (the dev picker's button is below) -->
+        <div class="art">
+          <Poster film={x} size="w342" />
+          {#if x.rewatch}
+            <span class="rewatch"
+              ><Repeat2 size={13} strokeWidth={2.25} />{app.t('detail.rewatch')}</span
+            >
+          {/if}
+          {#if x.tmdbId}
+            <div class="links">
+              <a
+                href="https://letterboxd.com/tmdb/{x.tmdbId}/"
+                target="_blank"
+                rel="noopener"
+                title={app.t('detail.letterboxd')}
+                aria-label={app.t('detail.letterboxd')}
+              >
+                <Logo name="letterboxd" height={12} />
+              </a>
+              <a
+                href="https://www.themoviedb.org/movie/{x.tmdbId}"
+                target="_blank"
+                rel="noopener"
+                title={app.t('detail.tmdb')}
+                aria-label={app.t('detail.tmdb')}
+              >
+                <Logo name="tmdb" height={12} />
+              </a>
+            </div>
+          {/if}
+        </div>
         {#if import.meta.env.DEV && x.tmdbId}<PosterPicker film={x} />{/if}
-        {#if x.rewatch}
-          <span class="rewatch"
-            ><Repeat2 size={13} strokeWidth={2.25} />{app.t('detail.rewatch')}</span
-          >
-        {/if}
-        {#if x.tmdbId}
-          <div class="links">
-            <a
-              href="https://letterboxd.com/tmdb/{x.tmdbId}/"
-              target="_blank"
-              rel="noopener"
-              title={app.t('detail.letterboxd')}
-              aria-label={app.t('detail.letterboxd')}
-            >
-              <Logo name="letterboxd" height={12} />
-            </a>
-            <a
-              href="https://www.themoviedb.org/movie/{x.tmdbId}"
-              target="_blank"
-              rel="noopener"
-              title={app.t('detail.tmdb')}
-              aria-label={app.t('detail.tmdb')}
-            >
-              <Logo name="tmdb" height={12} />
-            </a>
-          </div>
-        {/if}
       </div>
 
       <div class="b">
@@ -189,9 +192,11 @@
 
   /* poster with the rewatch pill on top and the logo buttons along the bottom */
   .poster-col {
-    position: relative;
-    align-self: start;
+    align-self: start; /* not positioned: the dev poster picker's panel then fills the whole dialog */
     font-size: 9px;
+  }
+  .art {
+    position: relative;
   }
   .rewatch {
     position: absolute;
