@@ -6,7 +6,7 @@ A Letterboxd-style stats dashboard for a Google Sheets film log. SvelteKit, full
 Google Sheet ──(published CSV)──┐
 TMDb API (posters, FR titles,   ├─► scripts/sync.mjs ─► films.json ─► SvelteKit static build ─► Netlify
  debuts, ratings) + Letterboxd ─┘          ▲
-                                  runs on Netlify every 4 h
+                                  rebuilt on Netlify when the sheet changes
 ```
 
 The sheet is read **at build time**, so your TMDb key never reaches the browser. A scheduled GitHub Action pings a Netlify build hook, which rebuilds the site; that is how it "automatically updates". API results are cached, so only new films cost a request.
@@ -18,7 +18,7 @@ The sheet is read **at build time**, so your TMDb key never reaches the browser.
 3. **Push this folder to a GitHub repo** (the sheet's data and `.env` are git-ignored).
 4. **Netlify → Add new site → Import from GitHub** and pick the repo. `netlify.toml` already holds the build settings (`npm run build`, publish `build`, Node 22, persistent cache).
 5. **Site configuration → Environment variables:** add `SHEET_CSV_URL` and `TMDB_API_KEY`.
-6. **Scheduled refresh:** _Build & deploy → Build hooks → Add build hook_, copy the URL, and add it as a GitHub repo secret named `NETLIFY_BUILD_HOOK`. `.github/workflows/refresh.yml` then triggers a rebuild every 4 hours (and from the _Run workflow_ button), which re-reads the sheet.
+6. **Scheduled refresh:** _Build & deploy → Build hooks → Add build hook_, copy the URL, and add it as a GitHub repo secret named `NETLIFY_BUILD_HOOK`. `.github/workflows/refresh.yml` checks the sheet every 15 minutes and triggers a rebuild only when its CSV changed (or from the _Run workflow_ button, optionally forced). For the comparison, also add the same published-CSV link as a GitHub repo secret named `SHEET_CSV_URL`.
 7. **Serve it at `tomfevrier.io/film-diary/`.** Keep this as its own Netlify site (its `*.netlify.app` address is only used behind the scenes) and add to the **`netlify.toml` of your main site**:
 
    ```toml
