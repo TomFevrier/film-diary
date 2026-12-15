@@ -3,7 +3,7 @@
   let { film, size = 'w185', rounded = true } = $props();
   let failed = $state(null); // the path that failed to load (switching language may bring a working one)
   // the poster in the page's language
-  const path = $derived(film.posters?.[app.lang] ?? film.posters?.en);
+  const path = $derived(app.poster(film));
   const title = $derived(app.title(film));
   const hue = $derived([...film.title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7));
   const bg = $derived(

@@ -70,6 +70,8 @@ function syncParam(name, value) {
 
 class App {
   lang = $state('en');
+  // dev server only: the posters picked in the popup (TMDb id -> { en?, fr? }), shown before the next sync
+  posterPicks = $state({});
   year = $state(years[0] ?? null); // null = all years
   filters = $state({});
   tip = $state(null);
@@ -153,6 +155,22 @@ class App {
     syncParam('year', y == null ? 'all' : y);
   }
 
+  /** The poster file of a film in the page's language. */
+  poster = (f) =>
+    this.posterPicks[f.tmdbId]?.[this.lang] ?? f.posters?.[this.lang] ?? f.posters?.en;
+
+  /** Dev server only: save a poster choice for the page's language (null = back to the automatic one). */
+  async pickPoster(f, path, fallback) {
+    const res = await fetch('/__posters', {
+      method: 'POST',
+      body: JSON.stringify({ id: f.tmdbId, lang: this.lang, path })
+    });
+    if (!res.ok) throw new Error((await res.json()).error);
+    this.posterPicks = { ...(await res.json()) };
+    if (!path)
+      this.posterPicks[f.tmdbId] = { ...this.posterPicks[f.tmdbId], [this.lang]: fallback };
+  }
+
   applyLang(l) {
     this.lang = l;
     if (typeof document !== 'undefined') document.documentElement.lang = l;
@@ -173,6 +191,11 @@ class App {
     const year = params.get('year')?.toLowerCase();
     if (year === 'all') this.year = null;
     else if (year && years.includes(+year)) this.year = +year;
+    if (import.meta.env.DEV)
+      fetch('/__posters')
+        .then((r) => r.json())
+        .then((picks) => (this.posterPicks = picks))
+        .catch(() => {}); // not served by the dev server: the posters of the last sync stay
   }
 }
 

@@ -122,6 +122,7 @@ Settings live in `.prettierrc`, `.prettierignore` and `eslint.config.js`.
 ## Data sources & caveats
 
 - **Posters**: original-language poster when the film is English or French; otherwise the international (English) one (`config.json → posters.policy`, or `always-original`). Images load from TMDb's CDN.
+  **Choosing a poster by hand:** in dev (`pnpm dev`), open a film and press "Change poster" to pick another TMDb poster for the page's language. Choices are saved to `data/posters.json` (TMDb id → `{ en?, fr? }`, same file as in video-club) and applied by the next sync, history included. Commit the file.
 - **Titles**: English / French title from TMDb, following the language toggle (sheet title as fallback).
 - **Directorial debut**: a film counts if, for at least one of its directors, no earlier _feature_ exists in their TMDb directing credits. Earlier credits are ignored when they are TV movies (TMDb genre) or run under 40 minutes (shorts, or no runtime on record). If TMDb can't be reached for a check the result stays "unknown" rather than guessing.
 - **Community average**: Letterboxd only (it has no public API, so the sync reads each film's public page, `letterboxd.com/tmdb/<id>`, at most once per film per 30 days: the `twitter:data2` meta tag, or the JSON-LD `aggregateRating` block as a fallback). There is deliberately no TMDb fallback; if Letterboxd blocks the build server, the "Unpopular opinions" panel stays empty. Disable the lookups with `LETTERBOXD=0`.
