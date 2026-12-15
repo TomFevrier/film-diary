@@ -38,7 +38,17 @@ jobs:
           test -n "$HOOK" || { echo "NETLIFY_BUILD_HOOK secret is not set"; exit 1; }
           test -n "$SHEET" || { echo "SHEET_CSV_URL secret is not set"; exit 1; }
 
-          curl -fsSL "$SHEET" -o sheet.csv
+          # Same normalisation as scripts/sync.mjs: a plain sheet link becomes its CSV export link.
+          url="$SHEET"
+          if ! echo "$url" | grep -qE 'output=csv|format=csv|tqx=out:csv'; then
+            id=$(echo "$url" | sed -nE 's#.*spreadsheets/d/([A-Za-z0-9_-]+).*#\1#p')
+            gid=$(echo "$url" | sed -nE 's#.*gid=([0-9]+).*#\1#p')
+            if [ -n "$id" ] && [ "$id" != "e" ]; then
+              url="https://docs.google.com/spreadsheets/d/$id/export?format=csv${gid:+&gid=$gid}"
+            fi
+          fi
+
+          curl -fsSL "$url" -o sheet.csv
           if head -c 200 sheet.csv | grep -qiE '^\s*<(!doctype|html)'; then
             echo "Sheet URL returned HTML, not CSV"; exit 1
           fi
