@@ -705,6 +705,7 @@ function writePosterChoices(films) {
       if (p && !list.some((x) => x.path === p)) list.unshift({ path: p, lang: null });
     out[f.tmdbId] = { default: first, list };
   }
+  fs.mkdirSync(path.dirname(OUT), { recursive: true }); // a fresh checkout (CI) has no src/lib/data yet
   fs.writeFileSync(path.join(path.dirname(OUT), 'poster-choices.json'), JSON.stringify(out));
 }
 
