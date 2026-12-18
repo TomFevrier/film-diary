@@ -57,6 +57,35 @@ export const isTrue = (s) => /^(x|✓|1|true|yes|oui|vf)$/i.test((s || '').trim(
 export const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 /**
+ * People written with different capitalisation or accents ("Park Chan-wook", "Park Chan-Wook") are one person, but the
+ * site counts and filters by the exact string, so they would be split in two. Rewrites every film's directors and
+ * actors to one spelling per person: the one TMDb uses (`preferred`, a Set of names), else the most frequent, else the
+ * first alphabetically. Returns Map(old spelling -> chosen spelling) for the names that changed.
+ */
+export function unifyNames(films, preferred = new Set()) {
+  const spellings = new Map(); // norm(name) -> Map(spelling -> count)
+  for (const f of films)
+    for (const name of [...f.directors, ...f.actors]) {
+      const k = norm(name);
+      if (!spellings.has(k)) spellings.set(k, new Map());
+      spellings.get(k).set(name, (spellings.get(k).get(name) ?? 0) + 1);
+    }
+  const renamed = new Map();
+  for (const counts of spellings.values()) {
+    if (counts.size < 2) continue;
+    const [chosen] = [...counts].sort(
+      (a, b) => preferred.has(b[0]) - preferred.has(a[0]) || b[1] - a[1] || (a[0] < b[0] ? -1 : 1)
+    )[0];
+    for (const name of counts.keys()) if (name !== chosen) renamed.set(name, chosen);
+  }
+  if (renamed.size)
+    for (const f of films)
+      for (const key of ['directors', 'actors'])
+        f[key] = [...new Set(f[key].map((n) => renamed.get(n) ?? n))];
+  return renamed;
+}
+
+/**
  * cinema | streaming | physical.
  * Order: explicit cinema prefix ("Cinéma …") -> physical keywords ("blu-ray") -> explicit cinema overrides
  * -> explicit streaming names -> config.defaultType (anything else is home viewing by default).
