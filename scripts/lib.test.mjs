@@ -14,7 +14,8 @@ import {
   parseLetterboxdRating,
   isLatin,
   findCredit,
-  latinAlias
+  latinAlias,
+  unifyNames
 } from './lib.mjs';
 import config from '../config.json' with { type: 'json' };
 
@@ -179,4 +180,35 @@ test('latin alias', () => {
   );
   assert.equal(latinAlias({ name: 'Chiaki Kuriyama', also_known_as: [] }), 'Chiaki Kuriyama');
   assert.equal(latinAlias({ name: '栗山千明' }), null);
+});
+test('one spelling per person, whatever the capitalisation', () => {
+  const films = [
+    { directors: ['Park Chan-wook'], actors: ['Song Kang-ho'] },
+    { directors: ['Park Chan-Wook'], actors: ['Song Kang-ho'] },
+    { directors: ['Park Chan-Wook'], actors: [] },
+    { directors: ['Ang Lee'], actors: ['Tony Leung Chiu-Wai', 'Tony Leung Chiu-wai'] }
+  ];
+  // the most frequent spelling wins...
+  const renamed = unifyNames(films);
+  assert.deepEqual(
+    [...renamed],
+    [
+      ['Park Chan-wook', 'Park Chan-Wook'],
+      ['Tony Leung Chiu-wai', 'Tony Leung Chiu-Wai']
+    ]
+  );
+  assert.deepEqual(films[0].directors, ['Park Chan-Wook']);
+  // ...a film that lists both spellings counts the person once
+  assert.deepEqual(films[3].actors, ['Tony Leung Chiu-Wai']);
+  // ...unless TMDb's spelling says otherwise
+  const more = [
+    { directors: ['Park Chan-wook'], actors: [] },
+    { directors: ['Park Chan-Wook'], actors: [] },
+    { directors: ['Park Chan-Wook'], actors: [] }
+  ];
+  unifyNames(more, new Set(['Park Chan-wook']));
+  assert.deepEqual(
+    more.map((f) => f.directors[0]),
+    Array(3).fill('Park Chan-wook')
+  );
 });

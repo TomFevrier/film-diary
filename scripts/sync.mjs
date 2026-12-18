@@ -34,6 +34,7 @@ import {
   isLatin,
   findCredit,
   latinAlias,
+  unifyNames,
   FEATURE_MIN_RUNTIME,
   TV_MOVIE_GENRE,
   norm
@@ -719,6 +720,23 @@ const films = [
 ].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 const allPeople = Object.assign({}, ...history.map((d) => d.people ?? {}), peopleFor(currentFilms));
 await latinisePeople(films, allPeople);
+
+// one spelling per person across every year (the sheet is not consistent: "Park Chan-wook" / "Park Chan-Wook")
+const tmdbNames = new Set(
+  Object.values(cache.movies).flatMap((m) =>
+    [...(m.directors ?? []), ...(m.cast ?? [])].map((p) => p.name)
+  )
+);
+const unified = unifyNames(films, tmdbNames);
+for (const [from, to] of unified) {
+  if (allPeople[from]) allPeople[to] ??= allPeople[from];
+  delete allPeople[from];
+}
+if (unified.size)
+  log(
+    `names: ${unified.size} spellings merged:`,
+    [...unified].map(([a, b]) => `${a} → ${b}`).join(', ')
+  );
 applyPosterPicks(films);
 writePosterChoices(films);
 
