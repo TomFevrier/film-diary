@@ -1,0 +1,38 @@
+{
+  "id": "./",
+  "name": "Mon journal de cinéma",
+  "short_name": "Journal ciné",
+  "description": "Tous les films que j’ai vus, année par année\\u00a0: calendrier, notes, cinéastes préféré·e·s, cinémas et plus encore.",
+  "lang": "fr",
+  "start_url": "./fr/",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0f24",
+  "theme_color": "#0a0f24",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

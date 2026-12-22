@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import { assets } from '$app/paths';
   import config from '../../../config.json';
   import og from '$lib/data/og.json';
   import { app, generatedAt } from '$lib/state.svelte.js';
@@ -39,6 +40,8 @@
 <svelte:head>
   <title>{app.year == null ? app.t('app.title.all') : app.t('app.title')}</title>
   <meta name="description" content={app.t('app.description')} />
+  <!-- installable (Android, desktop): the app in the page's language, opening on that page -->
+  <link rel="manifest" href="{assets}/manifest{app.lang === 'fr' ? '-fr' : ''}.webmanifest" />
   <link rel="canonical" href={url} />
   <link rel="alternate" hreflang="en" href={site} />
   <link rel="alternate" hreflang="fr" href="{site}fr/" />
