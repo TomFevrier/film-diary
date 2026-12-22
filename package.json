@@ -30,6 +30,7 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-svelte": "^3.24.1",
     "globals": "^17.14.0",
+    "jpeg-js": "0.4.4",
     "netlify-plugin-cache": "^1.0.3",
     "prettier": "^3.10.1",
     "prettier-plugin-svelte": "^4.1.1",

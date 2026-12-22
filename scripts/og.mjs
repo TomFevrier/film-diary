@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Generates the social preview image (1200x630 PNG) from the data, at build time:
-//   static/og/og-<lang>.png   (always the same name; the page links it with ?v=<hash>, so social networks fetch a changed image)
+// Generates the social preview image (1200x630 JPEG) from the data, at build time:
+//   static/og/og-<lang>.jpg   (always the same name; the page links it with ?v=<hash>, so social networks fetch a changed image)
+//   static/og/og-<lang>.png   (the same image, for links shared before the switch to JPEG: their cached previews point there)
 //   src/lib/data/og.json      (file name, alt text and description, read by +page.svelte for the <meta> tags)
 //
 // Shows the year's best-rated first watches (posters from TMDb) and a few stats. It never fails the build: if anything
@@ -110,7 +111,49 @@ const numberStyle = (size, headline, extra = {}) => ({
   ...extra
 });
 
-function card({ stats, hours, films, lang }) {
+/**
+ * The page's background, drawn by resvg as one image under the card (satori can't blend colour fields or make noise):
+ * the base gradient and its crimson glow, the slow colour patches of the site (navy, crimson, plum, gold) where the
+ * page shows them at rest, the room darkening at the bottom, a soft light behind the heading (the pointer's torch),
+ * and the film grain of app.css.
+ */
+function backdrop(Resvg) {
+  const glow = (id, cx, cy, r, colour, alpha, end = 0.7) =>
+    `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${r}">` +
+    `<stop offset="0" stop-color="${colour}" stop-opacity="${alpha}"/>` +
+    `<stop offset="${end}" stop-color="${colour}" stop-opacity="0"/></radialGradient>`;
+  const fields = [
+    glow('red', 216, 76, 620, '#b22222', 0.38, 1),
+    glow('navy', 980, 140, 560, '#3a4fa3', 0.2),
+    glow('crimson', 160, 560, 460, '#b22222', 0.16),
+    glow('plum', 900, 600, 560, '#6a2a8a', 0.2),
+    glow('gold', 1120, 380, 360, '#eab62f', 0.14),
+    glow('torch', 300, 200, 420, '#fff2d4', 0.07, 1)
+  ];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="${H * 1.43}">
+      <stop offset="0" stop-color="#0a0f24"/><stop offset="0.58" stop-color="#111a44"/>
+      <stop offset="1" stop-color="#2b1030"/>
+    </linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.3"/>
+    </linearGradient>
+    ${fields.join('\n    ')}
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+    </filter>
+  </defs>
+  <rect width="${W}" height="${H}" fill="url(#base)"/>
+  ${fields.map((f) => `<rect width="${W}" height="${H}" fill="url(#${f.match(/id="(\w+)"/)[1]})"/>`).join('\n  ')}
+  <rect width="${W}" height="${H}" fill="url(#dark)"/>
+  <rect width="${W}" height="${H}" filter="url(#grain)" opacity="0.1"/>
+</svg>`;
+  const png = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng();
+  return `data:image/png;base64,${png.toString('base64')}`;
+}
+
+function card({ stats, hours, films, lang, background }) {
   const T = TEXT[lang];
   const n = (x) => x.toLocaleString(lang);
   const host = config.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -236,16 +279,17 @@ function card({ stats, hours, films, lang }) {
       position: 'relative',
       width: W,
       height: H,
-      background: 'linear-gradient(125deg, #0a0f24 0%, #111a44 58%, #2b1030 100%)'
+      background: '#0a0f24'
     },
-    h('div', {
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      width: W,
-      height: H,
-      background: 'radial-gradient(circle at 18% 12%, rgba(178,34,34,0.38), rgba(178,34,34,0) 55%)'
-    }),
+    {
+      type: 'img',
+      props: {
+        src: background,
+        width: W,
+        height: H,
+        style: { position: 'absolute', left: 0, top: 0, width: W, height: H }
+      }
+    },
     sprockets(20),
     sprockets(H - 38),
     h(
@@ -338,10 +382,12 @@ async function main() {
 
   const { default: satori } = await import('satori');
   const { Resvg } = await import('@resvg/resvg-js');
+  const { default: jpeg } = await import('jpeg-js');
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
   const out = { width: W, height: H, siteUrl: siteUrl() };
+  const background = backdrop(Resvg); // the same for both languages: drawn once
   for (const lang of Object.keys(TEXT)) {
     const { summary, description, hours } = describe(picked, lang);
     // posters in the card's language
@@ -352,34 +398,38 @@ async function main() {
       })
     );
     const shown = picked.best.map((f, i) => ({ title: titleOf(f, lang), image: images[i] }));
-    const svg = await satori(card({ stats: picked.stats, hours, films: shown, lang }), {
+    const svg = await satori(card({ stats: picked.stats, hours, films: shown, lang, background }), {
       width: W,
       height: H,
       fonts
     });
-    const png = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng();
-    const hash = crypto.createHash('sha1').update(png).digest('hex').slice(0, 10);
-    const name = `og-${lang}.png`;
-    fs.writeFileSync(path.join(OUT_DIR, name), png);
-    archive(lang, hash);
+    const img = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render();
+    // JPEG: the background's film grain is noise, which PNG can't compress (1.4 MB against about 150 KB)
+    const jpg = jpeg.encode({ data: img.pixels, width: img.width, height: img.height }, 88).data;
+    const hash = crypto.createHash('sha1').update(jpg).digest('hex').slice(0, 10);
+    const name = `og-${lang}.jpg`;
+    fs.writeFileSync(path.join(OUT_DIR, name), jpg);
+    // the PNG was the image until December 2026: previews cached since then still ask for it, so it stays served
+    fs.writeFileSync(path.join(OUT_DIR, `og-${lang}.png`), img.asPng());
+    archive(name, hash);
     out[lang] = { file: `og/${name}?v=${hash}`, description, alt: `${TEXT[lang].alt}, ${summary}` };
     log(`${lang}: ${description}`);
     log(
-      `${lang}: wrote static/og/${name} (${(png.length / 1024).toFixed(0)} KB, ${images.filter(Boolean).length}/${images.length} posters)`
+      `${lang}: wrote static/og/${name} (${(jpg.length / 1024).toFixed(0)} KB, ${images.filter(Boolean).length}/${images.length} posters)`
     );
   }
   fs.writeFileSync(OUT_JSON, JSON.stringify(out));
 }
 
-// The image is always served at the same address (og-<lang>.png), so a link preview that was cached never breaks;
+// The image is always served at the same address (og-<lang>.jpg), so a link preview that was cached never breaks;
 // ?v=<hash> in the URL still makes social networks fetch a new image when it changes. Every version is kept in .cache
 // (not deployed), under its hash.
 const ARCHIVE = path.join(root, '.cache/og-archive');
-function archive(lang, hash) {
+function archive(name, hash) {
   fs.mkdirSync(ARCHIVE, { recursive: true });
   fs.copyFileSync(
-    path.join(OUT_DIR, `og-${lang}.png`),
-    path.join(ARCHIVE, `og-${lang}-${hash}.png`)
+    path.join(OUT_DIR, name),
+    path.join(ARCHIVE, name.replace(/\.\w+$/, `-${hash}$&`))
   );
 }
 
