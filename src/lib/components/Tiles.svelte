@@ -10,14 +10,14 @@
 </script>
 
 <section class="tiles" aria-label="Summary">
-  <div class="tile hero">
+  <div class="tile hero glow">
     <div class="k">{app.t('tile.films')}</div>
     <div class="v">{f.int(all.films)}</div>
     <div class="s">
       {app.t('tile.films.sub', { n: all.total.count, nf: f.int(all.total.count) })}
     </div>
   </div>
-  <div class="tile hero">
+  <div class="tile hero glow">
     <div class="k">{app.t('tile.time')}</div>
     <div class="v">{f.int(Math.round(all.total.minutes / 60))}<small>h</small></div>
     <div class="s">{app.t('tile.time.sub', { span: f.totalSpan(all.total.minutes) })}</div>
@@ -25,7 +25,7 @@
   {#each types as t (t)}
     {@const s = byType[t]}
     <button
-      class="tile"
+      class="tile glow"
       class:on={app.has('type', t)}
       class:dim={app.hasAny('type') && !app.has('type', t)}
       onclick={() => app.toggle('type', t)}
@@ -37,7 +37,7 @@
       <div class="bar" style:--w="{(s.count / typeTotal) * 100}%"></div>
     </button>
   {/each}
-  <div class="tile">
+  <div class="tile glow">
     <div class="k">{app.t('tile.rating')}</div>
     <div class="v">
       {all.avgRating == null ? '–' : f.dec2(all.avgRating)}<small><StarMark /></small>

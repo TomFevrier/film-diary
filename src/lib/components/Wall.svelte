@@ -2,6 +2,27 @@
   import { descending, ascending } from 'd3-array';
   import { unique } from '$lib/stats.js';
   import { app } from '$lib/state.svelte.js';
+
+  // Mouse only: a light follows the pointer on the hovered poster. Its own handler, its own box: one poster measured per
+  // move, at most once a frame.
+  let frame = 0;
+  function light(e) {
+    if (e.pointerType !== 'mouse' || frame) return;
+    const el = e.currentTarget;
+    const { clientX, clientY } = e;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--gx', `${(((clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+      el.style.setProperty('--gy', `${(((clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+    });
+  }
+  function unlight(e) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    e.currentTarget.style.removeProperty('--gx');
+    e.currentTarget.style.removeProperty('--gy');
+  }
   import Poster from './Poster.svelte';
   import Stars from './Stars.svelte';
   import Repeat2 from '@lucide/svelte/icons/repeat-2';
@@ -46,7 +67,12 @@
     <ul>
       {#each list.slice(0, limit) as x (x.id)}
         <li>
-          <button onclick={() => app.openDetail(x)} aria-label={app.title(x)}>
+          <button
+            onclick={() => app.openDetail(x)}
+            onpointermove={light}
+            onpointerleave={unlight}
+            aria-label={app.title(x)}
+          >
             <Poster film={x} size="w185" />
             {#if x.rating != null}<span class="r"><Stars value={x.rating} /></span>{/if}
             {#if x.rewatch}<span class="rw" title={app.t('wall.rewatch')}
@@ -92,6 +118,45 @@
   }
   li button:hover {
     transform: translateY(-3px);
+  }
+  /* the hovered poster: a soft light on it and a gold edge, both where the pointer is (--gx, --gy, set by light) */
+  li button::before,
+  li button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  li button::before {
+    background: radial-gradient(
+      circle at var(--gx, 50%) var(--gy, 50%),
+      #ffffff30,
+      transparent 55%
+    );
+  }
+  li button::after {
+    padding: 1px;
+    background: radial-gradient(
+      circle at var(--gx, 50%) var(--gy, 50%),
+      #eab62fcc,
+      transparent 60%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  @media (hover: hover) {
+    li button:hover::before,
+    li button:hover::after {
+      opacity: 1;
+    }
   }
   .r {
     position: absolute;
