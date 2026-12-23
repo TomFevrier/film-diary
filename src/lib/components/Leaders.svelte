@@ -128,79 +128,84 @@
     {/if}
   </div>
 
-  <!-- same height on every tab, the map included; a long list scrolls inside it -->
-  <div class="body" class:map={tab === 'countries' && view === 'map'} bind:clientHeight={bodyH}>
-    {#if tab === 'countries' && view === 'map'}
-      <WorldMap rows={tallied} />
-    {:else}
-      <ol style:--rows={Math.ceil(rows.length / 2)}>
-        {#each rows as r, i (r.key)}
-          {@const on = app.has(c.key, r.key)}
-          {@const pp = c.person ? people[r.key] : null}
-          <li
-            class="row"
-            class:on
-            class:dim={app.hasAny(c.key) && !on}
-            style:--w="{(r.count / top) * 100}%"
-          >
-            <button class="main" onclick={() => app.toggle(c.key, r.key)} aria-pressed={on}>
-              <span class="rank">{i + 1}</span>
-              {#if c.person}
-                <span class="avatar g-{pp?.g ?? 'none'}">
-                  <b>{initials(r.key)}</b>
-                  {#if pp?.p}<img
-                      src="https://image.tmdb.org/t/p/w185{pp.p}"
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      onerror={(e) => e.currentTarget.remove()}
-                    />{/if}
+  <!-- The list and its footer share a fixed height, the same on every tab (the map included): the list takes what the
+       footer leaves, so as many rows as fit there are shown and "See more" sits at the bottom. A long list scrolls
+       inside it. -->
+  <div class="panel">
+    <div class="body" class:map={tab === 'countries' && view === 'map'} bind:clientHeight={bodyH}>
+      {#if tab === 'countries' && view === 'map'}
+        <WorldMap rows={tallied} />
+      {:else}
+        <ol style:--rows={Math.ceil(rows.length / 2)}>
+          {#each rows as r, i (r.key)}
+            {@const on = app.has(c.key, r.key)}
+            {@const pp = c.person ? people[r.key] : null}
+            <li
+              class="row"
+              class:on
+              class:dim={app.hasAny(c.key) && !on}
+              style:--w="{(r.count / top) * 100}%"
+            >
+              <button class="main" onclick={() => app.toggle(c.key, r.key)} aria-pressed={on}>
+                <span class="rank">{i + 1}</span>
+                {#if c.person}
+                  <span class="avatar g-{pp?.g ?? 'none'}">
+                    <b>{initials(r.key)}</b>
+                    {#if pp?.p}<img
+                        src="https://image.tmdb.org/t/p/w185{pp.p}"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        onerror={(e) => e.currentTarget.remove()}
+                      />{/if}
+                  </span>
+                {/if}
+                <span class="who">
+                  <span class="name">{name(r.key)}</span>
+                  <span class="meta"
+                    >{app.t('unit.films', { n: r.count })}{#if r.avg}&nbsp;· {app.t('people.avg', {
+                        n: f.rating(r.avg)
+                      })}
+                      <StarMark />{/if}</span
+                  >
                 </span>
-              {/if}
-              <span class="who">
-                <span class="name">{name(r.key)}</span>
-                <span class="meta"
-                  >{app.t('unit.films', { n: r.count })}{#if r.avg}&nbsp;· {app.t('people.avg', {
-                      n: f.rating(r.avg)
-                    })}
-                    <StarMark />{/if}</span
-                >
+              </button>
+              <span class="thumbs">
+                {#each recent(r) as fl (fl.id)}
+                  <button
+                    class="t"
+                    onclick={() => app.openDetail(fl)}
+                    aria-label={app.title(fl)}
+                    use:tip={filmTip(fl)}><Poster film={fl} size="w92" /></button
+                  >
+                {/each}
               </span>
-            </button>
-            <span class="thumbs">
-              {#each recent(r) as fl (fl.id)}
-                <button
-                  class="t"
-                  onclick={() => app.openDetail(fl)}
-                  aria-label={app.title(fl)}
-                  use:tip={filmTip(fl)}><Poster film={fl} size="w92" /></button
-                >
-              {/each}
-            </span>
-          </li>
-        {/each}
-      </ol>
-      {#if !rows.length}<p class="empty">{app.t('empty')}</p>{/if}
-    {/if}
-  </div>
-  <div class="foot">
-    {#if tab === 'countries'}
-      {#if mapInfo?.hk}<span class="sub">{app.t('people.hk', { n: f.int(mapInfo.hk.count) })}</span
-        >{/if}
-      {#if mapInfo?.missing.length}<span class="sub"
-          >{app.t('people.offmap', {
-            names: mapInfo.missing.map((m) => `${app.countryName(m.key)} (${m.count})`).join(', ')
-          })}</span
-        >{/if}
-      <span class="sub">{app.t('people.defunct')}</span>
-    {/if}
-    {#if !inMap}
-      {#if canExpand}<button class="more" onclick={() => (expanded = !expanded)}
-          >{expanded ? app.t('less') : `${app.t('more')} (${all.length})`}</button
-        >{/if}
-      {#if tab === 'actors'}<span class="sub">{app.t('people.actors.hint')}</span>{/if}
-      <span class="sub">{app.t('people.twice')}</span>
-    {/if}
+            </li>
+          {/each}
+        </ol>
+        {#if !rows.length}<p class="empty">{app.t('empty')}</p>{/if}
+      {/if}
+    </div>
+    <div class="foot">
+      {#if tab === 'countries'}
+        {#if mapInfo?.hk}<span class="sub"
+            >{app.t('people.hk', { n: f.int(mapInfo.hk.count) })}</span
+          >{/if}
+        {#if mapInfo?.missing.length}<span class="sub"
+            >{app.t('people.offmap', {
+              names: mapInfo.missing.map((m) => `${app.countryName(m.key)} (${m.count})`).join(', ')
+            })}</span
+          >{/if}
+        <span class="sub">{app.t('people.defunct')}</span>
+      {/if}
+      {#if !inMap}
+        {#if canExpand}<button class="more" onclick={() => (expanded = !expanded)}
+            >{expanded ? app.t('less') : `${app.t('more')} (${all.length})`}</button
+          >{/if}
+        {#if tab === 'actors'}<span class="sub">{app.t('people.actors.hint')}</span>{/if}
+        <span class="sub">{app.t('people.twice')}</span>
+      {/if}
+    </div>
   </div>
 </div>
 
@@ -213,19 +218,25 @@
     margin: -4px 0 12px;
     min-height: 32px; /* reserved on every tab so the card keeps its height */
   }
+  .panel {
+    height: 438px;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (max-width: 760px) {
+    .panel {
+      height: 412px; /* seven rows of 50px + 4px gaps, and a one-line footer: no space left over */
+    }
+  }
   .body {
-    height: 400px;
+    flex: 1 1 0;
+    min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: thin;
   }
   .body.map {
     overflow: hidden;
-  }
-  @media (max-width: 760px) {
-    .body {
-      height: 290px;
-    }
   }
   /* outline colours by gender: gold for women, purple for men, grey for unknown / non-binary */
   .gender {
@@ -410,18 +421,9 @@
     align-items: baseline;
     gap: 6px 14px;
     flex-wrap: wrap;
+    flex: none;
     margin-top: 10px;
     min-height: 28px;
-  }
-  @media (max-width: 760px) {
-    .foot {
-      min-height: 78px; /* the hints wrap to a few lines on phones: reserved on every tab */
-    }
-  }
-  @media (max-width: 400px) {
-    .foot {
-      min-height: 98px; /* four lines of hints on the narrowest phones */
-    }
   }
   .more {
     background: none;
